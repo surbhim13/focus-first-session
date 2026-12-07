@@ -140,6 +140,12 @@ html, body { width:100%; height:100%; overflow:hidden; font-family:'DM Sans',san
 .plan-warn { display:none; margin-top:10px; font-size:12px; color:#D9589A; letter-spacing:.02em; }
 .plan-warn.show { display:block; }
 
+/* ═══ CUSTOM DURATION ═══ */
+.custom-dur { display:none; margin-top:10px; align-items:center; gap:12px; }
+.custom-dur.show { display:flex; }
+.custom-dur .step-min { width:96px; }
+.custom-dur-lbl { font-size:13px; letter-spacing:.04em; color:rgba(255,255,255,.4); }
+
 /* ═══ SAVED PLANS ═══ */
 .preset-row { display:flex; gap:8px; align-items:stretch; }
 .preset-row .cfg-select { flex:1; min-width:0; }
@@ -345,13 +351,20 @@ html, body { width:100%; height:100%; overflow:hidden; font-family:'DM Sans',san
 
   <div style="width:100%;max-width:360px;" id="singleWrap">
     <label class="cfg-lbl">Session Duration</label>
-    <select class="cfg-select" id="cfgDur">
+    <select class="cfg-select" id="cfgDur" onchange="onDurChange()">
       <option value="25">25 minutes — Sprint</option>
       <option value="50" selected>50 minutes — Standard</option>
       <option value="90">90 minutes — Deep Block</option>
       <option value="110">110 minutes — Endurance</option>
       <option value="120">120 minutes — Marathon</option>
+      <option value="custom">Custom…</option>
     </select>
+    <div class="custom-dur" id="customDurWrap">
+      <input type="number" class="step-min" id="cfgCustomMin" min="1" max="600" step="1" placeholder="min"
+             onkeydown="if(event.key==='Enter')go()">
+      <span class="custom-dur-lbl">minutes</span>
+    </div>
+    <p class="plan-warn" id="customWarn">Enter a duration between 1 and 600 minutes.</p>
   </div>
 
   <div style="width:100%;max-width:360px;display:none;" id="planWrap">
@@ -554,6 +567,13 @@ function pickMode(m) {
   }
 }
 
+function onDurChange() {
+  const custom = document.getElementById('cfgDur').value === 'custom';
+  document.getElementById('customDurWrap').classList.toggle('show', custom);
+  document.getElementById('customWarn').classList.remove('show');
+  if (custom) document.getElementById('cfgCustomMin').focus();
+}
+
 function addStepRow(min, title, isBreak) {
   const row = document.createElement('div');
   row.className = 'step-row';
@@ -657,7 +677,18 @@ function go() {
     // Prime the WebAudio context inside this click gesture so the chime can play later
     try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audioCtx = null; }
   } else {
-    const dur = parseInt(document.getElementById('cfgDur').value);
+    const sel = document.getElementById('cfgDur').value;
+    let dur;
+    if (sel === 'custom') {
+      dur = parseInt(document.getElementById('cfgCustomMin').value, 10);
+      if (isNaN(dur) || dur < 1 || dur > 600) {
+        document.getElementById('customWarn').classList.add('show');
+        document.getElementById('cfgCustomMin').focus();
+        return;
+      }
+    } else {
+      dur = parseInt(sel, 10);
+    }
     totalSec = dur * 60;
   }
   remSec = totalSec;
